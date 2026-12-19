@@ -1031,5 +1031,28 @@ const _um7=updMenu;updMenu=gate(_um7,'update a game');const _su7=startSeq;startS
 const _mm7=menuM;menuM=function(){_mm7();if(D&&D.ph<4&&!D.upd&&!SH){const b=[...document.querySelectorAll('#modal button')].find(x=>/savePrj/.test(x.getAttribute('onclick')||''));if(b)b.insertAdjacentHTML('afterend','<button class="b big" style="margin-top:6px;background:var(--y);color:#222" onclick="closeM();pauseP();home()">Pause project and go to hub</button>')}};
 function pausedCard(){let c='';if(SH){const gap=G.day-SH.day,p=pctOf(SH.D),w=gap>14;c=`<div class="c pz"><div class="pzh"><span class="pzi"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></span><div style="flex:1;min-width:0"><b>Paused: ${esc(SH.D.n)}</b><div class=mu>Phase ${Math.min(3,SH.D.ph+1)} of 3 &middot; ${p}% done &middot; paused ${gap} day${gap==1?'':'s'}</div></div></div><div class="bar2"><i style="width:${p}%"></i></div>${w?'<div class="ck wn" style="margin-top:6px"><i>!</i><span>The team is losing context. Resume soon.</span></div>':''}<button class="b big" style="margin-top:8px" onclick="resumeP()">Resume project</button></div>`}return c}
 
+/* ===== Backup & restore ===== */
+const BK=['dr1','dr1p','dr1s'];
+async function mkCode(){savePrj();saveSH();const o={};BK.forEach(k=>{const v=localStorage.getItem(k);if(v)o[k]=v});const j=JSON.stringify({v:1,t:Date.now(),o});
+if(window.CompressionStream){const cs=new Blob([j]).stream().pipeThrough(new CompressionStream('gzip')),buf=new Uint8Array(await new Response(cs).arrayBuffer());let s='';for(let i=0;i<buf.length;i+=8192)s+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));return'DS1:'+btoa(s)}
+return'DS0:'+btoa(unescape(encodeURIComponent(j)))}
+async function readCode(c){c=(c||'').trim();let j;if(c.startsWith('DS1:')){const u=Uint8Array.from(atob(c.slice(4)),x=>x.charCodeAt(0));j=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else if(c.startsWith('DS0:'))j=decodeURIComponent(escape(atob(c.slice(4))));else throw 0;const d=JSON.parse(j);if(!d.o||!d.o.dr1)throw 0;return d}
+let BKc='';
+async function bkM(){BKc=await mkCode();const g=G.games.length;
+modal(`<h2 style="margin:0 0 6px;color:var(--y)">Backup &amp; restore</h2><div class=mu>Deleting the app erases your progress. Keep a backup somewhere safe (Notes, WhatsApp saved messages, Drive).</div>
+<div class="kv" style="margin-top:8px"><div><span>Backup size</span><b>${Math.round(BKc.length/1024)} KB</b></div><div><span>Games</span><b>${titles().length}</b></div></div>
+<button class="b big" style="margin-top:8px" onclick="bkCopy()">Copy save code</button><button class="b big" style="margin-top:6px;background:var(--ln);color:var(--tx)" onclick="bkFile()">Save as file</button>
+<div class=mu style="margin-top:12px">Restore</div><textarea id="bkt" rows="3" placeholder="Paste your save code here" style="width:100%;margin-top:4px;padding:10px;border-radius:10px;border:2px solid var(--ln);background:var(--ln);color:var(--tx);font-size:12px"></textarea>
+<button class="b big" style="margin-top:6px" onclick="bkRestore($('#bkt').value)">Restore from code</button>
+<label class="b big" style="display:block;text-align:center;margin-top:6px;background:var(--ln);color:var(--tx)">Restore from file<input type=file accept=".txt,.json,text/plain" hidden onchange="bkPick(this)"></label>
+<button class="b big" style="background:var(--ln);color:var(--tx);margin-top:10px" onclick="closeM()">Close</button>`)}
+async function bkCopy(){try{await navigator.clipboard.writeText(BKc)}catch(e){const t=document.createElement('textarea');t.value=BKc;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(x){}t.remove()}toast('Save code copied')}
+function bkFile(){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([BKc],{type:'text/plain'}));a.download='dev-studio-save.txt';document.body.appendChild(a);a.click();a.remove();toast('Saving file')}catch(e){toast('Could not save a file. Use the code instead.')}}
+function bkPick(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>bkRestore(r.result);r.readAsText(f)}
+async function bkRestore(c){let d;try{d=await readCode(c)}catch(e){info('That save code is not valid.');return}
+modal(`<h2 style="margin:0 0 8px;color:var(--y)">Replace your progress?</h2><div class=mu>This backup is from ${new Date(d.t).toLocaleString()}. Your current progress will be replaced.</div><button class="b big" style="margin-top:10px;background:var(--r)" id="bkgo">Restore backup</button><button class="b big" style="background:var(--ln);color:var(--tx);margin-top:6px" onclick="closeM()">Cancel</button>`);
+$('#bkgo').onclick=()=>{try{BK.forEach(k=>d.o[k]!=null?localStorage.setItem(k,d.o[k]):localStorage.removeItem(k));NOSAVE=true;location.reload()}catch(e){info('Restore failed.')}}}
+const _mm8=menuM;menuM=function(){_mm8();const b=[...document.querySelectorAll('#modal button')].find(x=>/savePrj/.test(x.getAttribute('onclick')||''));if(b)b.insertAdjacentHTML('afterend','<button class="b big" style="margin-top:6px;background:var(--ln);color:var(--tx)" onclick="bkM()">Backup &amp; restore</button>')};
+
 home();
 </script></body></html>
