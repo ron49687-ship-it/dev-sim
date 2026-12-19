@@ -1,0 +1,6 @@
+{
+  "appId": "com.devstudio.game",
+  "appName": "Dev Studio",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}
