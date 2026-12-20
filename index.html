@@ -423,7 +423,7 @@ if(c.kind=='new'){D.ph=4;$('#scn').classList.remove('run');draw()}
 const st=Q.rv[1]==0?['Uploading build','Publishing store page','Going live']:['Developer account'+(fee?' ($'+fee+')':' verified'),'Uploading '+Q.ext.trim()+' build','Automated pre-launch checks',Q.k=='con'?'Certification queue':'Submitted to '+Q.store];
 modal(`<h2 style="margin:0 0 8px">${Q.rv[1]==0?'Publishing':'Submitting'} ${g.n}</h2>${st.map((x,i)=>`<div class="dp" id="dp${i}"><span class="dd"></span>${x}</div>`).join('')}<div class="pb" style="margin-top:12px"><i id="dpb" style="width:0"></i></div>`);
 st.forEach((x,i)=>{setTimeout(()=>{const q=$('#dp'+i);if(q)q.className='dp on'},i*800);setTimeout(()=>{const q=$('#dp'+i),w=$('#dpb');if(q)q.className='dp ok';if(w)w.style.width=(i+1)/st.length*100+'%'},i*800+700)});
-setTimeout(()=>{if(d==0){resolveG(g);sv();showRep()}else{lg('Submitted '+g.n+' to '+Q.store+'. Review: '+Q.rvT);sv();modal(`<h2 style="margin:0 0 6px">Submitted to ${Q.store}</h2><p>${g.n} is in the review queue. Expected wait: <b>${Q.rvT}</b>.</p><p class=mu>You can start another project or let time pass. The result will arrive in your Feed and as a report. Sales begin only after approval.</p><button class="b big" onclick="${c.kind=='new'?'done()':'closeM();home()'}">Back to studio</button>`)}},st.length*800+400)}
+setTimeout(()=>{if(d==0){resolveG(g);sv();showRep()}else{lg('Submitted '+g.n+' to '+Q.store+'. Review: '+Q.rvT);sv();modal(`<h2 style="margin:0 0 6px">Submitted to ${Q.store}</h2><p>${g.n} is in the review queue. Expected wait: <b>about ${d} days</b> (${Q.rvT}).</p><p class=mu>You can start another project or let time pass. The result will arrive in your Feed and as a report. Sales begin only after approval.</p><button class="b big" onclick="${c.kind=='new'?'done()':'closeM();home()'}">Back to studio</button>`)}},st.length*800+400)}
 function resolveG(g){const Q=PL[g.plat||'android'],e=econ(g.plat,g.mon,g.price);
 if(Math.random()<rkOf(g.bugs,g.sc,g.plat,g.net)){g.st='rejected';g.reason=P(Q.why);G.rpt.push(G.games.indexOf(g));lg(g.n+' was rejected by '+Q.store);return}
 g.rpu=e.rpu*(1-(g.roy||0));g.left=Math.round(1000*Math.pow(g.sc/6,3)*R(.7,1.4)*Q.reach*e.mult*hype(g));g.u0=g.left;initRate(g);g.st='live';g.live=G.day;
@@ -1716,6 +1716,17 @@ if(bp&&G.day-(g.lastUpd||-99)<=14&&Math.random()<.03){F.cr=Math.min(100,F.cr+.5)
 if(bp&&g.net&&g.net!='none'&&(g.srvPen||0)>.5)e.an=Math.min(100,e.an+.3)}
 
 const _ev17=evDo;evDo=function(k,c){if(k=='tour'){tnM();return}_ev17(k,c)};
+
+/* ===== Consistency guard: sales, ratings, players and servers must agree ===== */
+function fixG(g){if(!g||g.st!='live')return;const N=['units','rev','left','ur','rc','act','ccu','srvPen','bugs','hid','sc','u0'];N.forEach(k=>{if(g[k]!=null&&!isFinite(g[k]))g[k]=(k=='ur'?3.5:k=='sc'?5:0)});
+if(!isFinite(G.fans))G.fans=0;if(!isFinite(G.cash))G.cash=0;
+if(!isFinite(g.ur)||g.ur==null)g.ur=3.5;g.ur=Math.max(1,Math.min(5,g.ur));
+if(!g.act&&g.left>0)g.act=g.left*.02;
+if((g.left==null||g.left<=0)&&!(g.units>0)&&G.day-(g.live??G.day)>=1&&!g.eos){const Q=PL[g.plat||'android'];g.left=Math.round(1000*Math.pow(Math.max(1,g.sc||5)/6,3)*R(.8,1.2)*(Q.reach||1));g.u0=g.left;g.act=g.left*.02;lg('Launch audience restored for '+g.n)}
+if(g.net&&g.net!='none'){if(!g.srv)g.srv=g.net=='online'?'shared':'p2p';if(g.srvPen==null)g.srvPen=0;if(g.ccu==null||!isFinite(g.ccu))g.ccu=Math.round((g.act||0)*.25);if(!(g.units>0)&&!g.ea)g.ccu=0;g.ccu=Math.min(g.ccu,Math.max(0,Math.round((g.units||0)*.9+(g.dl||0)*.2)))}}
+const _rg18=resolveG;resolveG=function(g){_rg18(g);if(g.st=='live'){fixG(g);if(g.net&&g.net!='none'&&g.units>0==false){g.ccu=0}}};
+const _d18=dayStep;dayStep=function(){_d18();G.games.forEach(fixG)};
+G.games.forEach(fixG);
 
 home();
 </script></body></html>
